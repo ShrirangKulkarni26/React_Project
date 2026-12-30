@@ -20,6 +20,7 @@ export default  function Header(){
                     <div className="flex flex-wrap items-center gap-1">
                         <NavLink to='/' className={linkClass}>Home</NavLink>
                         <NavLink to='/dashboard' className={linkClass}>Dashboard</NavLink>
+                        <NavLink to="/register" className={linkClass}>Register</NavLink>
                         <NavLink to='/login' className={linkClass}>Login</NavLink>
                         <NavLink to='/items' className={linkClass}>Items</NavLink>
                         <NavLink to='/Profile' className={linkClass}>Profile</NavLink>

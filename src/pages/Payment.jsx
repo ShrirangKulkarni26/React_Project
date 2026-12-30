@@ -7,19 +7,73 @@ import {Link} from "react-router-dom";
 import {emptyCart} from "../cartReducer/CartSlice.jsx";
 import {cartTotal, formatPrice} from "../utils/formatPrice.js";
 
+const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
+// Public Key ID (rzp_test_...). The Key Secret must never be used in frontend code.
+const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID;
+
+// Adds Razorpay's checkout script to the page once; it creates window.Razorpay.
+function loadRazorpay() {
+    if (window.Razorpay) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = RAZORPAY_SCRIPT;
+        script.onload = resolve;
+        script.onerror = () => {
+            script.remove();
+            reject(new Error("Could not load Razorpay. Check your connection and try again."));
+        };
+        document.body.appendChild(script);
+    });
+}
+
 export default function Payment() {
 //store the values
     const orderedItems = useSelector(state => state.cart.cartItems);
     const itemQuantity = useSelector(state => state.cart.itemQuantity);
     const dispatch = useDispatch();
-    const [paid, setPaid] = useState(false);
+    const [paymentId, setPaymentId] = useState(null);
+    const [processing, setProcessing] = useState(false);
+    const [error, setError] = useState("");
     // Sum of all cart prices (items without a price count as 0).
     const total = cartTotal(orderedItems);
 
-    function handlePay() {
-        // No real payment gateway yet: confirm the order and clear the cart.
-        dispatch(emptyCart());
-        setPaid(true);
+    async function handlePay() {
+        setError("");
+        // Test keys only: without a backend, a live payment could not be verified or captured.
+        if (!RAZORPAY_KEY_ID?.startsWith("rzp_test_")) {
+            setError("Add your Razorpay test key as VITE_RAZORPAY_KEY_ID in .env, then restart the dev server.");
+            return;
+        }
+
+        setProcessing(true);
+        try {
+            await loadRazorpay();
+            const checkout = new window.Razorpay({
+                key: RAZORPAY_KEY_ID,
+                amount: Math.round(total * 100), // Razorpay expects paise, not rupees
+                currency: "INR",
+                name: "EComWeb",
+                description: `Order of ${itemQuantity} ${itemQuantity === 1 ? "item" : "items"}`,
+                theme: {color: "#059669"},
+                // Runs only after a successful payment.
+                handler: (response) => {
+                    setError("");
+                    setProcessing(false);
+                    setPaymentId(response.razorpay_payment_id);
+                    dispatch(emptyCart());
+                },
+                // Runs when the user closes the popup; the cart is kept.
+                modal: {ondismiss: () => setProcessing(false)},
+            });
+            // The popup stays open after a failure so the user can retry.
+            checkout.on("payment.failed", (response) => {
+                setError(response.error?.description || "Payment failed. Please try again.");
+            });
+            checkout.open();
+        } catch (err) {
+            setError(err.message);
+            setProcessing(false);
+        }
     }
 
     function displayItems(item){
@@ -51,11 +105,12 @@ function fallback(){
                     <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">This is Payment</h1>
                 </div>
                 <h2 className="mt-10 mb-5 border-b border-slate-200 pb-3 text-sm font-semibold tracking-wider text-emerald-700 uppercase dark:border-zinc-800 dark:text-emerald-400">Your items</h2>
-                {paid ? (
+                {paymentId ? (
                     <div role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center dark:border-emerald-800 dark:bg-emerald-950/40">
                         <p className="text-4xl" aria-hidden="true">✅</p>
                         <p className="mt-2 text-lg font-semibold text-emerald-800 dark:text-emerald-200">Payment successful!</p>
                         <p className="mt-1 text-sm text-emerald-700/80 dark:text-emerald-300/80">Thank you for your order.</p>
+                        <p className="mt-1 text-sm break-all text-emerald-700/80 dark:text-emerald-300/80">Payment ID: {paymentId}</p>
                         <Link to="/items" className="mt-4 inline-block text-sm font-semibold text-emerald-700 underline-offset-4 hover:underline dark:text-emerald-300">
                             Continue shopping
                         </Link>
@@ -89,13 +144,17 @@ function fallback(){
                             </section>
                         )}
 
+                        {error && (
+                            <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">{error}</p>
+                        )}
+
                         <button
                             type="button"
                             onClick={handlePay}
-                            disabled={itemQuantity === 0}
+                            disabled={itemQuantity === 0 || processing}
                             className="group mt-8 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-linear-to-r from-emerald-600 to-teal-500 px-6 py-3.5 font-semibold tracking-wide text-white shadow-lg shadow-emerald-600/30 ring-1 ring-white/20 ring-inset hover:from-emerald-500 hover:to-teal-400 hover:shadow-xl hover:shadow-emerald-500/40 focus-visible:ring-4 focus-visible:ring-emerald-500/40 focus-visible:outline-none active:scale-[0.98] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none disabled:hover:translate-y-0 motion-safe:transition-all motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 dark:shadow-emerald-500/20 dark:disabled:from-zinc-700 dark:disabled:to-zinc-700"
                         >
-                            {itemQuantity > 0 ? `Pay ${formatPrice(total)}` : "Pay now"}
+                            {processing ? "Processing..." : itemQuantity > 0 ? `Pay ${formatPrice(total)}` : "Pay now"}
                             {itemQuantity > 0 && <span className="rounded-full bg-white/20 px-2 py-0.5 text-sm">{itemQuantity} {itemQuantity === 1 ? "item" : "items"}</span>}
                             <span aria-hidden="true" className="motion-safe:transition-transform group-hover:translate-x-1 group-disabled:translate-x-0">→</span>
                         </button>

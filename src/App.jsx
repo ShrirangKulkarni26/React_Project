@@ -7,6 +7,7 @@ import Home from "./pages/Home.jsx";
 //importing the items layout, category picker and sub elements of the items page
 import ItemsLayout, {CategoryPicker} from "./pages/Itemlist.jsx";
 import Gadgets from "./pages/ItemSubElements/Gadgets.jsx"
+import Register from "./pages/Register.jsx";
 import FashionElements from "./pages/ItemSubElements/FashionElements.jsx"
 import HomeElements from "./pages/ItemSubElements/HomeElements.jsx"
 import SportElements from "./pages/ItemSubElements/SportElements.jsx"
@@ -44,6 +45,7 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/login" element={<Login />} />
                 <Route path="*" element={<ErrorComponent />} />
+                <Route path="/register" element={<Register />} />
                 <Route path="/items" element={<ItemsLayout />} >
                     <Route index element={<CategoryPicker />} />
                     <Route path="gadgets" element={<Gadgets />} />

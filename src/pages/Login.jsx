@@ -1,5 +1,5 @@
 import {useRef, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import {useLocation, useNavigate} from "react-router-dom";
 import {useAuth} from "../context/AuthContext.js";
 
 const inputClass = "block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-xs outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:border-emerald-400";
@@ -8,7 +8,9 @@ const inputClass = "block w-full rounded-lg border border-slate-300 bg-white px-
 export default function Login() {
     const nameRef = useRef();
     const passRef = useRef();
-    const [name, setName] = useState("User");
+    const location = useLocation();
+    // Register sends {name} in router state; fall back to "User" when you open /login directly.
+    const [name, setName] = useState(location.state?.name ?? "User");
 
     const {setIsLoggedIn} = useAuth();
     const navigate = useNavigate();
@@ -18,9 +20,18 @@ export default function Login() {
         const name = nameRef.current.value;
         const pass = passRef.current.value;
 
-        if (name && pass) {
+        const validName = name.trim().length > 3;
+        const validPassword = pass.trim().length > 3;
+        const isUser = localStorage.getItem("name");
+
+        console.log(isUser);
+
+        if (validName && validPassword && isUser === name) {
+
             setIsLoggedIn(true);
             navigate("/dashboard", {replace: true});
+        }else{
+            alert("Invalid username or password");
         }
     }
 
@@ -30,11 +41,11 @@ export default function Login() {
                 <h1 className="mb-6 text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Hello {name}</h1>
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="name" className="text-sm font-medium text-slate-700 dark:text-zinc-300">Username</label>
+                        <label htmlFor="name" className="text-sm font-medium text-slate-700 dark:text-zinc-300">Username (Should be at least 3 characters long)</label>
                         <input ref={nameRef} type={"text"} id="name" className={inputClass} onChange={(e)=>{setName(e.target.value)}} value={name}/>
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <label htmlFor="password" className="text-sm font-medium text-slate-700 dark:text-zinc-300">Password</label>
+                        <label htmlFor="password" className="text-sm font-medium text-slate-700 dark:text-zinc-300">Password (Should be at least 3 characters long)</label>
                         <input ref={passRef} type="password" id="password" className={inputClass} />
                     </div>
                     <input

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from "react";
+import {useEffect, useState} from "react";
 import {ItemCard} from "../Itemlist.jsx";
 import {categoryThemes} from "./categoryThemes.js";
 
@@ -12,35 +12,43 @@ function toItem(p) {
     return {id: p.id, name: p.title, desc, emoji: "🔌", price: Math.round(p.price * USD_TO_INR)};
 }
 
+// Plain async helper: no React state, just "get the gadgets or throw".
+async function fetchGadgets(signal) {
+    const res = await fetch(API_URL, {signal});
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);   // fetch does not throw on 404/500, so do it here
+    const data = await res.json();
+    return data.map(toItem);
+}
+
 export default function Gadgets() {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-
-    // useCallback keeps the same function between renders, so the effect below
-    // (which lists it as a dependency) runs once instead of after every setState.
-    // Every setState here runs inside a .then/.catch/.finally callback, i.e. after the
-    // request finishes, never synchronously, so it is safe to start from an effect.
-    const loadProducts = useCallback(() => {
-        return fetch(API_URL)
-            .then((res) => {
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                return res.json();
-            })
-            .then((data) => setItems(data.map(toItem)))
-            .catch(() => setError("Could not load gadgets. Check your connection and try again."))
-            .finally(() => setLoading(false));
-    }, []); // no outside values used, so the function never needs to change
+    const [reloadKey, setReloadKey] = useState(0);        // bump it to fetch again
 
     useEffect(() => {
-        loadProducts();
-    }, [loadProducts]);
+        const controller = new AbortController();
 
-    // Retry resets the screen in the click handler (not in the effect), then reuses loadProducts.
+        async function load() {
+            try {
+                const products = await fetchGadgets(controller.signal);
+                setItems(products);
+            } catch (err) {
+                if (err.name === "AbortError") return;     // we cancelled it ourselves; not a real error
+                setError(err.message);
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+
+        load();
+        return () => controller.abort();                  // cleanup: cancel if the user leaves or it re-runs
+    }, [reloadKey]);
+
     function handleRetry() {
         setLoading(true);
         setError(null);
-        loadProducts();
+        setReloadKey((k) => k + 1);                       // the effect re-runs and fetches again
     }
 
     return(
