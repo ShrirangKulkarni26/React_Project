@@ -1,12 +1,7 @@
-import {supabase} from "../lib/supabase.js";
+import {Link} from "react-router-dom";
 import {secondaryButtonClass} from "../utils/formStyles.js";
 
-// AdminRoute hears about the sign-out and goes back to the admin login page by itself.
+// The signing out itself happens on the /logout page (pages/Logout.jsx).
 export default function SignOutButton() {
-    return (
-        // "local" signs out this browser only, not the admin's other devices.
-        <button type="button" onClick={() => supabase.auth.signOut({scope: "local"})} className={secondaryButtonClass}>
-            Sign out
-        </button>
-    );
+    return <Link to="/logout" className={secondaryButtonClass}>Sign out</Link>;
 }

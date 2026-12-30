@@ -37,6 +37,7 @@ create unique index items_name_unique on public.items (lower(name));
 create index items_category_id_idx on public.items (category_id);
 
 -- Which login accounts are admins. Rows are added only from this SQL editor.
+-- (Temporary: 002_roles.sql, the next file to run, replaces this table with profiles.role.)
 create table public.admins (
     user_id uuid primary key references auth.users (id) on delete cascade
 );
@@ -86,11 +87,5 @@ with check (exists (select 1 from public.admins where user_id = (select auth.uid
 
 commit;
 
--- ---------- Make someone an admin ----------
--- 1. Dashboard > Authentication > Users > Add user (email + password, tick "Auto Confirm User").
--- 2. Put that email (in lowercase) below, remove the leading "--", and run only these lines.
---    It should report 1 row. 0 rows means no user has that email.
---
--- insert into public.admins (user_id)
--- select id from auth.users where email = 'you@example.com'
--- returning user_id;
+-- ---------- Next step ----------
+-- Run 002_roles.sql. It adds account roles, and its last lines show how to make someone an admin.

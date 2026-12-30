@@ -1,5 +1,7 @@
 import {NavLink} from 'react-router-dom';
 import ThemeToggle from './ThemeToggle.jsx';
+import SignOutButton from './SignOutButton.jsx';
+import {useAuth} from '../context/AuthContext.js';
 
 const linkClass = ({isActive}) =>
     `rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
@@ -9,6 +11,7 @@ const linkClass = ({isActive}) =>
     }`;
 
 export default  function Header(){
+    const {isLoggedIn, isAdmin, loading} = useAuth();
 
     return(
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/80">
@@ -20,11 +23,18 @@ export default  function Header(){
                     <div className="flex flex-wrap items-center gap-1">
                         <NavLink to='/' className={linkClass}>Home</NavLink>
                         <NavLink to='/dashboard' className={linkClass}>Dashboard</NavLink>
-                        <NavLink to="/register" className={linkClass}>Register</NavLink>
-                        <NavLink to='/login' className={linkClass}>Login</NavLink>
+                        {/* Wait until we know, so these don't flash for someone who is signed in */}
+                        {!loading && !isLoggedIn && (
+                            <>
+                                <NavLink to="/register" className={linkClass}>Register</NavLink>
+                                <NavLink to='/login' className={linkClass}>Login</NavLink>
+                            </>
+                        )}
                         <NavLink to='/items' className={linkClass}>Items</NavLink>
                         <NavLink to='/Profile' className={linkClass}>Profile</NavLink>
+                        {isAdmin && <NavLink to='/admin' className={linkClass}>Admin</NavLink>}
                     </div>
+                    {isLoggedIn && <SignOutButton />}
                     <ThemeToggle />
                 </div>
             </nav>

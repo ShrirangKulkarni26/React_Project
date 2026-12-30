@@ -1,6 +1,8 @@
 import {lazy, Suspense} from "react";
-import {BrowserRouter, Routes, Route} from "react-router-dom"
+import {BrowserRouter, Navigate, Routes, Route} from "react-router-dom"
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import GuestRoute from "./components/GuestRoute.jsx";
+import AdminRoute from "./components/AdminRoute.jsx";
 import Header from "./components/Header.jsx";
 import Home from "./pages/Home.jsx";
 
@@ -14,6 +16,7 @@ import SportElements from "./pages/ItemSubElements/SportElements.jsx"
 import CategoryPage from "./pages/ItemSubElements/CategoryPage.jsx"
 
 import Profile from "./pages/Profile.jsx";
+import Logout from "./pages/Logout.jsx";
 // Not routed yet; kept for future use (pre-existing).
 // eslint-disable-next-line no-unused-vars
 const ErrorComponent = lazy(()=>import("./pages/ErrorPage.jsx"));
@@ -24,9 +27,7 @@ const DashBoard = lazy(() => import("./pages/Dashboard.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Payment = lazy(() => import("./pages/Payment.jsx"));
 const Footer = lazy(()=>import('./components/CartFooter.jsx'));
-//Admin pages: most visitors never open these
-const AdminRoute = lazy(() => import("./components/AdminRoute.jsx"));
-const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
+//Most visitors never open the admin page
 const Admin = lazy(() => import("./pages/Admin.jsx"));
 
 const dotClass = "inline-block motion-safe:animate-pulse";
@@ -48,9 +49,7 @@ function App() {
           }>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
                 <Route path="*" element={<ErrorComponent />} />
-                <Route path="/register" element={<Register />} />
                 <Route path="/items" element={<ItemsLayout />} >
                     <Route index element={<CategoryPicker />} />
                     <Route path="gadgets" element={<Gadgets />} />
@@ -60,13 +59,19 @@ function App() {
                     {/*Admin-made categories; the fixed paths above always win*/}
                     <Route path=":categoryId" element={<CategoryPage />} />
                 </Route>
+              {/*Only for signed-out visitors; signed-in ones are sent on*/}
+              <Route element={<GuestRoute />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+              </Route>
               <Route element={<ProtectedRoute/>}>
                   <Route path="/dashboard" element={<DashBoard />} >
                   </Route>
                 <Route path="/payment" element={<Payment />} />
                 <Route path="/profile" element={<Profile/>} />
               </Route>
-              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/logout" element={<Logout />} />
+              <Route path="/admin/login" element={<Navigate to="/login" replace />} />
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<Admin />} />
               </Route>
