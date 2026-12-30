@@ -37,6 +37,15 @@ export const addItem = createAsyncThunk("catalog/addItem", async (item) => {
     return data;
 });
 
+// Also removes the category's items: the database does that by itself (on delete cascade).
+export const deleteCategory = createAsyncThunk("catalog/deleteCategory", async (id) => {
+    // If the category is already gone, or the user is not an admin, the database deletes 0 rows
+    // and reports no error. single() expects exactly one deleted row back, so 0 rows IS an error.
+    const {data, error} = await supabase.from("categories").delete().eq("id", id).select("id").single();
+    if (error) throw error;
+    return data.id;
+});
+
 const catalogSlice = createSlice({
     name: "catalog",
     initialState,
@@ -60,6 +69,10 @@ const catalogSlice = createSlice({
             })
             .addCase(addItem.fulfilled, (state, action) => {
                 state.items.push(action.payload);
+            })
+            .addCase(deleteCategory.fulfilled, (state, action) => {
+                state.categories = state.categories.filter((c) => c.id !== action.payload);
+                state.items = state.items.filter((item) => item.category_id !== action.payload);
             });
     },
 });

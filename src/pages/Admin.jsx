@@ -1,9 +1,9 @@
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 import {Link} from "react-router-dom";
 import LoadError from "../components/LoadError.jsx";
-import {addCategory, addItem, loadCatalog} from "../catalog/catalogSlice.js";
-import {cardClass, errorTextClass, inputClass, labelClass, submitClass} from "../utils/formStyles.js";
+import {addCategory, addItem, deleteCategory, loadCatalog} from "../catalog/catalogSlice.js";
+import {cardClass, errorTextClass, inputClass, labelClass, secondaryButtonClass, submitClass} from "../utils/formStyles.js";
 import {formatPrice} from "../utils/formatPrice.js";
 import {makeSlug, RESERVED_SLUGS} from "../utils/slug.js";
 
@@ -25,8 +25,17 @@ const headingClass = "mb-4 text-xl font-bold tracking-tight text-slate-900 dark:
 function friendlyError(err, duplicateMessage) {
     if (err.code === "23505") return duplicateMessage;                                   // already exists
     if (err.code === "42501") return "You do not have permission to do this. Try signing in again.";
+    if (err.code === "23503") return "That category no longer exists. Reload the page and choose another.";
     if (err.code === "22003") return "That price is too large.";
     return `Could not save: ${err.message}`;
+}
+
+function friendlyDeleteError(err) {
+    // PGRST116 = "expected one row, got none"
+    if (err.code === "PGRST116") return "Nothing was removed. The category may already be gone, or you may no longer be an admin. Reload the page to check.";
+    if (err.code === "42501") return "You do not have permission to remove categories.";
+    if (!err.code) return "Could not reach the database. Check your internet connection and try again.";
+    return `Could not remove it: ${err.message}`;
 }
 
 // Label + input + error. `children` replaces the plain input (used for the dropdowns).
@@ -135,6 +144,9 @@ function ItemForm({categories}) {
     const [saving, setSaving] = useState(false);
     const dispatch = useDispatch();
 
+    // If the chosen category was removed meanwhile, count it as "nothing chosen".
+    const categoryId = categories.some((c) => c.id === form.category_id) ? form.category_id : "";
+
     function handleChange(e) {
         setForm({...form, [e.target.name]: e.target.value});
     }
@@ -142,7 +154,7 @@ function ItemForm({categories}) {
     function validate() {
         const found = {};
         const price = Number(form.price);                 // inputs always give text
-        if (!form.category_id) found.category_id = "Choose a category.";
+        if (!categoryId) found.category_id = "Choose a category.";
         if (!form.name.trim()) found.name = "Enter a name.";
         if (!form.description.trim()) found.description = "Enter the item's details.";
         if (!form.emoji.trim()) found.emoji = "Enter an emoji.";
@@ -160,14 +172,14 @@ function ItemForm({categories}) {
         setSaving(true);
         try {
             const saved = await dispatch(addItem({
-                category_id: form.category_id,
+                category_id: categoryId,
                 name: form.name.trim(),
                 description: form.description.trim(),
                 emoji: form.emoji.trim(),
                 price: Number(form.price),
             })).unwrap();
             // Keep the category, so adding several items in a row is quick.
-            setForm({...emptyItem, category_id: form.category_id});
+            setForm({...emptyItem, category_id: categoryId});
             setSuccess(`Added "${saved.name}".`);
         } catch (err) {
             setErrors({form: friendlyError(err, `An item called "${form.name.trim()}" already exists. Every item needs its own name.`)});
@@ -185,7 +197,7 @@ function ItemForm({categories}) {
                 <form onSubmit={handleSubmit} noValidate>
                     <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4">
                         <Field id="item-category" label="Category" error={errors.category_id}>
-                            <select id="item-category" name="category_id" className={inputClass} value={form.category_id} onChange={handleChange}
+                            <select id="item-category" name="category_id" className={inputClass} value={categoryId} onChange={handleChange}
                                 aria-invalid={Boolean(errors.category_id)} aria-describedby="item-category-note">
                                 <option value="">Choose a category</option>
                                 {categories.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
@@ -204,50 +216,133 @@ function ItemForm({categories}) {
     );
 }
 
-// Every category with its items below it.
-function CatalogTable({categories, items}) {
-    const cell = "px-3 py-2.5 text-left align-top";
+const cellClass = "px-3 py-2.5 text-left align-top";
+const dangerButtonClass = "cursor-pointer rounded-lg border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:opacity-60 dark:border-red-800 dark:bg-zinc-900 dark:text-red-300 dark:hover:bg-red-950";
 
-    if (categories.length === 0) {
-        return <p className="text-slate-600 dark:text-zinc-400">Nothing added yet.</p>;
+// One category, the "are you sure?" question when it is open, and the category's items.
+function CategoryRows({category, items, onRemoved}) {
+    const [confirming, setConfirming] = useState(false);
+    const [cancelled, setCancelled] = useState(false);
+    const [removing, setRemoving] = useState(false);
+    const [error, setError] = useState("");
+    const cancelRef = useRef(null);
+    const dispatch = useDispatch();
+
+    // For keyboard users: move to Cancel (the safe choice) when the question opens,
+    // and again after a failed try, because disabled buttons lose the focus.
+    useEffect(() => {
+        if (confirming && !removing) cancelRef.current.focus();
+    }, [confirming, removing]);
+
+    function handleOpen() {
+        setError("");
+        setConfirming(true);
     }
 
+    function handleCancel() {
+        setConfirming(false);
+        setCancelled(true);                               // the Remove button takes the focus back
+    }
+
+    async function handleRemove() {
+        setError("");
+        setRemoving(true);
+        try {
+            await dispatch(deleteCategory(category.id)).unwrap();
+            onRemoved(category.title);                    // these rows are gone now
+        } catch (err) {
+            setError(friendlyDeleteError(err));
+            setRemoving(false);
+        }
+    }
+
+    const itemCount = items.length === 1 ? "its 1 item" : `its ${items.length} items`;
+    const questionId = `remove-${category.id}`;
+
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full min-w-lg text-sm text-slate-700 dark:text-zinc-300">
-                <thead className="border-b border-slate-200 text-slate-500 dark:border-zinc-700 dark:text-zinc-400">
-                    <tr>
-                        <th scope="col" className={cell}>Name</th>
-                        <th scope="col" className={cell}>Details</th>
-                        <th scope="col" className={cell}>Price</th>
-                    </tr>
-                </thead>
-                {categories.map((c) => {
-                    const categoryItems = items.filter((item) => item.category_id === c.id);
-                    return (
-                        <tbody key={c.id} className="border-b border-slate-200 dark:border-zinc-700">
-                            <tr className="bg-slate-50 dark:bg-zinc-800/60">
-                                <th scope="rowgroup" className={cell}>
-                                    {c.emoji} <Link to={`/items/${c.id}`} className="font-semibold text-emerald-700 underline dark:text-emerald-400">{c.title}</Link>
-                                </th>
-                                <td className={cell}>{c.blurb}</td>
-                                <td className={cell} />
+        <tbody className="border-b border-slate-200 dark:border-zinc-700">
+            <tr className="bg-slate-50 dark:bg-zinc-800/60">
+                <th scope="rowgroup" className={cellClass}>
+                    {category.emoji} <Link to={`/items/${category.id}`} className="font-semibold text-emerald-700 underline dark:text-emerald-400">{category.title}</Link>
+                    {!confirming && (
+                        <button type="button" onClick={handleOpen} autoFocus={cancelled} aria-label={`Remove ${category.title}`} className={`mt-2 block ${dangerButtonClass}`}>
+                            Remove
+                        </button>
+                    )}
+                </th>
+                <td className={cellClass}>{category.blurb}</td>
+                <td className={cellClass} />
+            </tr>
+            {confirming && (
+                <tr>
+                    <td colSpan={3} className={cellClass}>
+                        {/* sticky + max width: stays readable on a phone, where the table scrolls sideways */}
+                        <div className="sticky left-3 w-fit max-w-[calc(100vw-7rem)] rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-900/50 dark:bg-red-950/40">
+                            <p id={questionId} className="break-words text-red-800 dark:text-red-200">
+                                Remove "{category.title}"{items.length > 0 ? ` and ${itemCount}` : " (it has no items)"}? This can't be undone.
+                            </p>
+                            {error && <p role="alert" className={`mt-2 ${errorTextClass}`}>{error}</p>}
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <button ref={cancelRef} type="button" onClick={handleCancel} disabled={removing} aria-describedby={questionId} className={`disabled:opacity-60 ${secondaryButtonClass}`}>
+                                    Cancel
+                                </button>
+                                <button type="button" onClick={handleRemove} disabled={removing} aria-describedby={questionId} className={dangerButtonClass}>
+                                    {removing ? "Removing…" : "Remove"}
+                                </button>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            )}
+            {items.map((item) => (
+                <tr key={item.id}>
+                    <td className={cellClass}>{item.emoji} {item.name}</td>
+                    <td className={cellClass}>{item.description}</td>
+                    <td className={cellClass}>{formatPrice(item.price)}</td>
+                </tr>
+            ))}
+            {items.length === 0 && (
+                <tr><td colSpan={3} className={`${cellClass} text-slate-500 dark:text-zinc-400`}>No items yet</td></tr>
+            )}
+        </tbody>
+    );
+}
+
+// Every category with its items below it.
+function CatalogTable({categories, items}) {
+    const [removed, setRemoved] = useState(null);         // {title} of the last removed category
+    const messageRef = useRef(null);
+
+    // The button that had the focus is gone, so move the focus to the success message.
+    useEffect(() => {
+        if (removed) messageRef.current.focus();
+    }, [removed]);
+
+    return (
+        <>
+            <p ref={messageRef} tabIndex={-1} role="status" className="text-sm text-emerald-700 outline-none dark:text-emerald-300">
+                {removed && `Removed "${removed.title}".`}
+            </p>
+            {categories.length === 0 ? (
+                <p className="text-slate-600 dark:text-zinc-400">Nothing added yet.</p>
+            ) : (
+                <div className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-lg text-sm text-slate-700 dark:text-zinc-300">
+                        <thead className="border-b border-slate-200 text-slate-500 dark:border-zinc-700 dark:text-zinc-400">
+                            <tr>
+                                <th scope="col" className={cellClass}>Name</th>
+                                <th scope="col" className={cellClass}>Details</th>
+                                <th scope="col" className={cellClass}>Price</th>
                             </tr>
-                            {categoryItems.map((item) => (
-                                <tr key={item.id}>
-                                    <td className={cell}>{item.emoji} {item.name}</td>
-                                    <td className={cell}>{item.description}</td>
-                                    <td className={cell}>{formatPrice(item.price)}</td>
-                                </tr>
-                            ))}
-                            {categoryItems.length === 0 && (
-                                <tr><td colSpan={3} className={`${cell} text-slate-500 dark:text-zinc-400`}>No items yet</td></tr>
-                            )}
-                        </tbody>
-                    );
-                })}
-            </table>
-        </div>
+                        </thead>
+                        {categories.map((c) => (
+                            <CategoryRows key={c.id} category={c} items={items.filter((item) => item.category_id === c.id)}
+                                onRemoved={(title) => setRemoved({title})} />
+                        ))}
+                    </table>
+                </div>
+            )}
+        </>
     );
 }
 

@@ -20,8 +20,9 @@ export function SetupNotice() {
     return (
         <Notice title="Accounts are not set up yet">
             <p>
-                Create a Supabase project and run <code>supabase/schema.sql</code>, then{" "}
-                <code>supabase/002_roles.sql</code>, in its SQL editor. Add{" "}
+                Create a Supabase project and run <code>supabase/schema.sql</code>,{" "}
+                <code>supabase/002_roles.sql</code> and <code>supabase/003_delete_categories.sql</code>,
+                in that order, in its SQL editor. Add{" "}
                 <code className="break-all">VITE_SUPABASE_URL</code> and{" "}
                 <code className="break-all">VITE_SUPABASE_PUBLISHABLE_KEY</code> to your <code>.env</code> file
                 (see <code>.env.example</code>) and restart the dev server.
