@@ -11,6 +11,7 @@ import Register from "./pages/Register.jsx";
 import FashionElements from "./pages/ItemSubElements/FashionElements.jsx"
 import HomeElements from "./pages/ItemSubElements/HomeElements.jsx"
 import SportElements from "./pages/ItemSubElements/SportElements.jsx"
+import CategoryPage from "./pages/ItemSubElements/CategoryPage.jsx"
 
 import Profile from "./pages/Profile.jsx";
 // Not routed yet; kept for future use (pre-existing).
@@ -23,6 +24,10 @@ const DashBoard = lazy(() => import("./pages/Dashboard.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Payment = lazy(() => import("./pages/Payment.jsx"));
 const Footer = lazy(()=>import('./components/CartFooter.jsx'));
+//Admin pages: most visitors never open these
+const AdminRoute = lazy(() => import("./components/AdminRoute.jsx"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin.jsx"));
+const Admin = lazy(() => import("./pages/Admin.jsx"));
 
 const dotClass = "inline-block motion-safe:animate-pulse";
 
@@ -52,12 +57,18 @@ function App() {
                     <Route path="fashion" element={<FashionElements />} />
                     <Route path="home" element={<HomeElements />} />
                     <Route path="sports" element={<SportElements />} />
+                    {/*Admin-made categories; the fixed paths above always win*/}
+                    <Route path=":categoryId" element={<CategoryPage />} />
                 </Route>
               <Route element={<ProtectedRoute/>}>
                   <Route path="/dashboard" element={<DashBoard />} >
                   </Route>
                 <Route path="/payment" element={<Payment />} />
                 <Route path="/profile" element={<Profile/>} />
+              </Route>
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<Admin />} />
               </Route>
             </Routes>
               <Footer />

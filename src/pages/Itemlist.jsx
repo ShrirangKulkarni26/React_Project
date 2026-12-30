@@ -3,6 +3,8 @@ import {Link, NavLink, Outlet} from "react-router-dom";
 import React from "react"
 import {addToCart, removeFromCart} from "../cartReducer/CartSlice.jsx";
 import {formatPrice} from "../utils/formatPrice.js";
+import {loadCatalog} from "../catalog/catalogSlice.js";
+import LoadError from "../components/LoadError.jsx";
 import {categoryThemes} from "./ItemSubElements/categoryThemes.js";
 
 // Defined at module level so React keeps it as the same component between renders.
@@ -44,14 +46,30 @@ export const ItemCard = React.memo(function ItemCard({id, name, desc, emoji, pri
 }
 )
 
-// Shared by the tab bar and the category picker (module-private, so not exported).
-// Counts match the item arrays in ItemSubElements/*. `to` doubles as the categoryThemes key.
-const categories = [
-    {to: "fashion", name: "Fashion", tab: "Fashion", emoji: "👔", blurb: "Shirts, jeans, sneakers and more", count: 9},
-    {to: "gadgets", name: "Gadgets", tab: "Gadgets", emoji: "📱", blurb: "Phones, laptops, earbuds and more", count: 8},
-    {to: "home", name: "Home & Kitchen", tab: "Home", emoji: "🏠", blurb: "Sofas, cookware, lamps and more", count: 8},
-    {to: "sports", name: "Sports", tab: "Sports", emoji: "⚽", blurb: "Rackets, bikes, yoga mats and more", count: 8},
+// The four built-in categories. Counts match the item arrays in ItemSubElements/*.
+// `theme` is a key of categoryThemes.
+const builtInCategories = [
+    {to: "fashion", name: "Fashion", tab: "Fashion", emoji: "👔", blurb: "Shirts, jeans, sneakers and more", count: 9, theme: "fashion"},
+    {to: "gadgets", name: "Gadgets", tab: "Gadgets", emoji: "📱", blurb: "Phones, laptops, earbuds and more", count: 8, theme: "gadgets"},
+    {to: "home", name: "Home & Kitchen", tab: "Home", emoji: "🏠", blurb: "Sofas, cookware, lamps and more", count: 8, theme: "home"},
+    {to: "sports", name: "Sports", tab: "Sports", emoji: "⚽", blurb: "Rackets, bikes, yoga mats and more", count: 8, theme: "sports"},
 ];
+
+// Built-in categories followed by the ones admins added, all in the same shape.
+// Shared by the tab bar and the category picker.
+function useCategories() {
+    const catalog = useSelector((state) => state.catalog);
+    const added = catalog.categories.map((c) => ({
+        to: c.id,
+        name: c.title,
+        tab: c.title,
+        emoji: c.emoji,
+        blurb: c.blurb,
+        count: catalog.items.filter((item) => item.category_id === c.id).length,
+        theme: c.theme,
+    }));
+    return [...builtInCategories, ...added];
+}
 
 // Outline colour comes from each theme's `ring`.
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -68,6 +86,8 @@ function tabClass(t) {
 
 // Element of the /items parent route: page heading, category tabs, then the child route.
 export default function ItemsLayout() {
+    const categories = useCategories();
+
     return (
         <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
             <header className="mb-6">
@@ -79,7 +99,7 @@ export default function ItemsLayout() {
                     <li><NavLink to="/items" end className={tabClass(categoryThemes.emerald)}>All categories</NavLink></li>
                     {categories.map((c) => (
                         <li key={c.to}>
-                            <NavLink to={`/items/${c.to}`} className={tabClass(categoryThemes[c.to])}>
+                            <NavLink to={`/items/${c.to}`} className={tabClass(categoryThemes[c.theme] ?? categoryThemes.emerald)}>
                                 {c.tab} <span aria-hidden="true">{c.emoji}</span>
                             </NavLink>
                         </li>
@@ -93,11 +113,15 @@ export default function ItemsLayout() {
 
 // Index route of /items: one large clickable card per category, tinted with its theme.
 export function CategoryPicker() {
+    const categories = useCategories();
+    const loadFailed = useSelector((state) => state.catalog.status === "error");
+    const dispatch = useDispatch();
+
     return (
         <section className="pt-8" aria-label="All categories">
             <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {categories.map((c) => {
-                    const t = categoryThemes[c.to];
+                    const t = categoryThemes[c.theme] ?? categoryThemes.emerald;
                     return (
                         <li key={c.to}>
                             <Link
@@ -107,12 +131,17 @@ export function CategoryPicker() {
                                 <span className={`mb-4 flex h-20 w-20 items-center justify-center rounded-xl text-5xl ${t.emojiTile}`} aria-hidden="true">{c.emoji}</span>
                                 <span className="text-xl font-semibold text-slate-900 dark:text-white">{c.name}</span>
                                 <span className="mt-1 text-[0.95rem] text-slate-600 dark:text-zinc-300">{c.blurb}</span>
-                                <span className={`mt-4 inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-sm font-medium ${t.count}`}>{c.count} items</span>
+                                <span className={`mt-4 inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-sm font-medium ${t.count}`}>{c.count} {c.count === 1 ? "item" : "items"}</span>
                             </Link>
                         </li>
                     );
                 })}
             </ul>
+            {loadFailed && (
+                <div className="mt-6">
+                    <LoadError message="Some categories could not be loaded." onRetry={() => dispatch(loadCatalog())} />
+                </div>
+            )}
         </section>
     )
 }

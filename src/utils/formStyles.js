@@ -1,0 +1,7 @@
+// Shared by the admin forms; same look as the Login page.
+export const cardClass = "rounded-2xl border border-slate-200 bg-white p-6 shadow-lg sm:p-8 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40";
+export const labelClass = "text-sm font-medium text-slate-700 dark:text-zinc-300";
+export const inputClass = "block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-slate-900 shadow-xs outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/20 disabled:opacity-60 aria-invalid:border-red-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-white dark:focus:border-emerald-400 dark:aria-invalid:border-red-500";
+export const submitClass = "mt-2 cursor-pointer rounded-full bg-linear-to-r from-emerald-600 to-teal-500 px-4 py-3 font-semibold tracking-wide text-white shadow-lg shadow-emerald-600/30 hover:from-emerald-500 hover:to-teal-400 focus-visible:ring-4 focus-visible:ring-emerald-500/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-all dark:shadow-emerald-500/20";
+export const secondaryButtonClass = "cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800";
+export const errorTextClass = "text-sm text-red-700 dark:text-red-300";
