@@ -2,6 +2,9 @@ import {useEffect, useState} from "react";
 import {ItemCard} from "../Itemlist.jsx";
 import {categoryThemes} from "./categoryThemes.js";
 import {gadgetItems} from "../../catalog/builtInItems.js";
+import CategoryHeader from "../../components/CategoryHeader.jsx";
+import {useSort} from "../../hooks/useSort.js";
+import {sortItems} from "../../utils/sortItems.js";
 
 const API_URL = "https://fakestoreapi.com/products/category/electronics";
 // The API returns US dollars; the store shows whole rupees.
@@ -32,6 +35,7 @@ export default function Gadgets() {
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);        // bump it to fetch again
+    const {sort} = useSort();
 
     useEffect(() => {
         const controller = new AbortController();
@@ -61,9 +65,7 @@ export default function Gadgets() {
 
     return(
         <section className="pt-8">
-            <h2 className="mb-5 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${categoryThemes.gadgets.heading}`} aria-hidden="true" />
-                Gadgets</h2>
+            <CategoryHeader title="Gadgets" dotClass={categoryThemes.gadgets.heading} showSort={!loading} />
 
             {loading && (
                 <p role="status" className="text-slate-600 dark:text-zinc-400">Loading gadgets…</p>
@@ -84,7 +86,7 @@ export default function Gadgets() {
 
             {!loading && (
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
-                    {(failed ? backupItems : items).map((item) => (<ItemCard key={item.id} {...item} theme="gadgets" />))}
+                    {sortItems(failed ? backupItems : items, sort).map((item) => (<ItemCard key={item.id} {...item} theme="gadgets" />))}
                 </ul>
             )}
         </section>

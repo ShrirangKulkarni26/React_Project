@@ -4,12 +4,16 @@ import {ItemCard} from "../Itemlist.jsx";
 import LoadError from "../../components/LoadError.jsx";
 import {loadCatalog} from "../../catalog/catalogSlice.js";
 import {categoryThemes} from "./categoryThemes.js";
+import CategoryHeader from "../../components/CategoryHeader.jsx";
+import {useSort} from "../../hooks/useSort.js";
+import {sortItems} from "../../utils/sortItems.js";
 
 // One page for every category an admin adds: /items/cosmetics gives categoryId = "cosmetics".
 export default function CategoryPage() {
     const {categoryId} = useParams();
     const {categories, items, status} = useSelector((state) => state.catalog);
     const dispatch = useDispatch();
+    const {sort} = useSort();                             // before the early returns (rules of hooks)
 
     if (status === "error") {
         return (
@@ -34,13 +38,11 @@ export default function CategoryPage() {
     }
 
     const theme = categoryThemes[category.theme] ?? categoryThemes.emerald;
-    const categoryItems = items.filter((item) => item.category_id === category.id);
+    const categoryItems = sortItems(items.filter((item) => item.category_id === category.id), sort);
 
     return (
         <section className="pt-8">
-            <h2 className="mb-5 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${theme.heading}`} aria-hidden="true" />
-                {category.title}</h2>
+            <CategoryHeader title={category.title} dotClass={theme.heading} showSort={categoryItems.length > 1} />
 
             {categoryItems.length === 0 ? (
                 <p className="text-slate-600 dark:text-zinc-400">No items here yet. Please check back soon.</p>

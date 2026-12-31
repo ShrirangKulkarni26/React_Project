@@ -1,15 +1,19 @@
 import {ItemCard} from "../Itemlist.jsx";
 import {categoryThemes} from "./categoryThemes.js";
 import {sportsItems} from "../../catalog/builtInItems.js";
+import CategoryHeader from "../../components/CategoryHeader.jsx";
+import {useSort} from "../../hooks/useSort.js";
+import {sortItems} from "../../utils/sortItems.js";
 
 export default function SportsElements() {
+    const {sort} = useSort();
+    const items = sortItems(sportsItems, sort);              // new array in the chosen order
+
     return(
         <section className="pt-8">
-            <h2 className="mb-5 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${categoryThemes.sports.heading}`} aria-hidden="true" />
-                Sports</h2>
+            <CategoryHeader title="Sports" dotClass={categoryThemes.sports.heading} />
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
-                {sportsItems.map((item) => (<ItemCard key={item.id} {...item} theme="sports" />))}
+                {items.map((item) => (<ItemCard key={item.id} {...item} theme="sports" />))}
             </ul>
         </section>
     )
