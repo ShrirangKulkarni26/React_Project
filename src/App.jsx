@@ -26,6 +26,7 @@ import {AuthProvider} from "./context/AuthProvider.jsx";
 const DashBoard = lazy(() => import("./pages/Dashboard.jsx"));
 const Login = lazy(() => import("./pages/Login.jsx"));
 const Payment = lazy(() => import("./pages/Payment.jsx"));
+const Wishlist = lazy(() => import("./pages/Wishlist.jsx"));
 const Footer = lazy(()=>import('./components/CartFooter.jsx'));
 //Most visitors never open the admin page
 const Admin = lazy(() => import("./pages/Admin.jsx"));
@@ -68,6 +69,7 @@ function App() {
                   <Route path="/dashboard" element={<DashBoard />} >
                   </Route>
                 <Route path="/payment" element={<Payment />} />
+                <Route path="/wishlist" element={<Wishlist />} />
                 <Route path="/profile" element={<Profile/>} />
               </Route>
               <Route path="/logout" element={<Logout />} />

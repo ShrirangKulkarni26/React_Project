@@ -6,6 +6,8 @@ import {formatPrice} from "../utils/formatPrice.js";
 import {loadCatalog} from "../catalog/catalogSlice.js";
 import LoadError from "../components/LoadError.jsx";
 import {categoryThemes} from "./ItemSubElements/categoryThemes.js";
+import SearchBar from "../components/SearchBar.jsx";
+import WishlistButton from "../components/WishlistButton.jsx";
 
 // Defined at module level so React keeps it as the same component between renders.
 // `theme` is an optional category key ("fashion", "gadgets", "home", "sports");
@@ -28,6 +30,7 @@ export const ItemCard = React.memo(function ItemCard({id, name, desc, emoji, pri
     return(<li
             className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1 before:opacity-60 hover:shadow-lg hover:before:opacity-100 motion-safe:transition motion-safe:duration-200 motion-safe:before:transition-opacity motion-safe:hover:-translate-y-1 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:shadow-black/40 ${t.itemBar} ${t.itemHoverBorder}`}
         >
+            <WishlistButton item={{id, name, desc, emoji, price}} className="absolute top-3 right-3 z-10" />
             <div className={`mb-4 flex h-36 items-center justify-center rounded-xl text-6xl ${t.emojiBg}`} aria-hidden="true">
                 {emoji}
             </div>
@@ -94,6 +97,7 @@ export default function ItemsLayout() {
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-yellow-600">Shop by category</h1>
                 <p className="mt-2 text-slate-600 dark:text-black">Pick a category to browse its items and add them to your cart.</p>
             </header>
+            <SearchBar className="mb-5" />
             <nav aria-label="Product categories" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
                 <ul className="flex w-max gap-2 py-1 sm:w-auto sm:flex-wrap">
                     <li><NavLink to="/items" end className={tabClass(categoryThemes.emerald)}>All categories</NavLink></li>

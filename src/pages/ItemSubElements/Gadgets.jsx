@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react";
 import {ItemCard} from "../Itemlist.jsx";
 import {categoryThemes} from "./categoryThemes.js";
+import {gadgetItems} from "../../catalog/builtInItems.js";
 
 const API_URL = "https://fakestoreapi.com/products/category/electronics";
 // The API returns US dollars; the store shows whole rupees.
@@ -9,16 +10,7 @@ const USD_TO_INR = 85;
 const TIMEOUT_MS = 8000;
 
 // Shown when the API cannot be reached. Same shape as toItem() returns.
-const backupItems = [
-    {id: 6, name: "Watch", desc: "Watch from timex", emoji: "⌚", price: 3499},
-    {id: 7, name: "Phone", desc: "5G smartphone from Samsung", emoji: "📱", price: 18999},
-    {id: 8, name: "Laptop", desc: "14-inch thin laptop from Lenovo", emoji: "💻", price: 54999},
-    {id: 9, name: "Earbuds", desc: "Wireless earbuds from boAt", emoji: "🎧", price: 1499},
-    {id: 22, name: "Tablet", desc: "10-inch Android tablet from Xiaomi", emoji: "📱", price: 13999},
-    {id: 23, name: "Camera", desc: "Mirrorless camera with kit lens from Sony", emoji: "📷", price: 64999},
-    {id: 24, name: "Smart speaker", desc: "Voice-controlled smart speaker from Amazon", emoji: "🔊", price: 4499},
-    {id: 25, name: "Keyboard", desc: "Wireless mechanical keyboard from Logitech", emoji: "⌨️", price: 7499},
-];
+const backupItems = gadgetItems;
 
 // Turns one API product into the props ItemCard expects.
 function toItem(p) {

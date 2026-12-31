@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
+import SearchBar from "../components/SearchBar.jsx";
 
 // Sample data until the app has a backend.
 const offers = [
@@ -72,6 +73,11 @@ function ProductCard({name, emoji, price, mrp, rating}) {
 export default function Dashboard() {
     return (
         <main className="mx-auto w-full max-w-7xl space-y-10 px-4 py-8 sm:px-6">
+            {/* Search across every item in the store */}
+            <section aria-label="Search" className="flex justify-center">
+                <SearchBar placeholder="Search for shirts, phones, sofas and more..." />
+            </section>
+
             {/* Hero offer banner */}
             <section className="relative overflow-hidden rounded-2xl bg-linear-to-br from-emerald-600 to-teal-600 p-8 text-white shadow-lg sm:p-12">
                 <div className="pointer-events-none absolute -top-16 -right-16 size-64 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
