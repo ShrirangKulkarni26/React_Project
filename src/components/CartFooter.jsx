@@ -45,6 +45,7 @@ export default function CartFooter(){
                                 >
                                     <span aria-hidden="true">{item.emoji}</span>
                                     {item.name}
+                                    {item.quantity > 1 && <span className="font-semibold text-emerald-200">×{item.quantity}</span>}
                                 </li>
                             ))}
                         </ul>

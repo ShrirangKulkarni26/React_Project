@@ -1,6 +1,6 @@
-import {useState} from "react";
 import {Link} from "react-router-dom";
 import SearchBar from "../components/SearchBar.jsx";
+import CartControl from "../components/CartControl.jsx";
 
 // Sample data until the app has a backend.
 const offers = [
@@ -39,9 +39,8 @@ const card = "rounded-2xl border border-slate-200 bg-white shadow-xs dark:border
 const sectionTitle = "text-xl font-bold text-slate-900 dark:text-white";
 const seeMore = "text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400";
 
-// Own component so every product keeps its own "added" state.
-function ProductCard({name, emoji, price, mrp, rating}) {
-    const [added, setAdded] = useState(false);
+// Adds to the real cart; the button becomes a - n + stepper once added.
+function ProductCard({id, name, emoji, price, mrp, rating}) {
 
     return (
         <li className={`${card} flex flex-col p-4 hover:shadow-lg motion-safe:transition`}>
@@ -59,13 +58,7 @@ function ProductCard({name, emoji, price, mrp, rating}) {
                 <span className="text-sm text-slate-500 line-through dark:text-zinc-500">{rupees(mrp)}</span>
                 <span className="text-sm font-medium text-emerald-700 dark:text-emerald-400">{percentOff(price, mrp)}% off</span>
             </p>
-            <button
-                onClick={() => setAdded(true)}
-                disabled={added}
-                className="mt-auto cursor-pointer rounded-full bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 disabled:cursor-default disabled:bg-emerald-100 disabled:text-emerald-800 motion-safe:transition dark:disabled:bg-emerald-500/15 dark:disabled:text-emerald-300"
-            >
-                {added ? "✓ Added to cart" : "Add to cart"}
-            </button>
+            <CartControl item={{id, name, emoji, price}} className="mt-auto self-start" />
         </li>
     );
 }

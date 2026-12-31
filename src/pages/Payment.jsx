@@ -6,6 +6,7 @@ import {useDispatch, useSelector} from "react-redux";
 import {Link} from "react-router-dom";
 import {emptyCart} from "../cartReducer/CartSlice.jsx";
 import {cartTotal, formatPrice} from "../utils/formatPrice.js";
+import CartControl from "../components/CartControl.jsx";
 
 const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 // Public Key ID (rzp_test_...). The Key Secret must never be used in frontend code.
@@ -87,7 +88,13 @@ export default function Payment() {
                     </div>
                     <h2 className="mb-2 text-xl font-semibold text-slate-900 dark:text-white" >{item.name}</h2>
                     <p className="text-[0.95rem] text-slate-600 dark:text-zinc-400">{item.desc}</p>
-                    <p className="mt-3 text-lg font-bold text-emerald-700 dark:text-emerald-400">{formatPrice(item.price)}</p>
+                    <p className="mt-3 text-lg font-bold text-emerald-700 dark:text-emerald-400">
+                        {formatPrice(item.price * item.quantity)}
+                        {item.quantity > 1 && (
+                            <span className="ml-2 text-sm font-medium text-slate-500 dark:text-zinc-400">{formatPrice(item.price)} each</span>
+                        )}
+                    </p>
+                    <CartControl item={item} className="mt-3" />
                 </li>
         )
     }

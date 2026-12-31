@@ -1,13 +1,13 @@
 import {useDispatch, useSelector} from "react-redux";
 import {Link, NavLink, Outlet} from "react-router-dom";
 import React from "react"
-import {addToCart, removeFromCart} from "../cartReducer/CartSlice.jsx";
 import {formatPrice} from "../utils/formatPrice.js";
 import {loadCatalog} from "../catalog/catalogSlice.js";
 import LoadError from "../components/LoadError.jsx";
 import {categoryThemes} from "./ItemSubElements/categoryThemes.js";
 import SearchBar from "../components/SearchBar.jsx";
 import WishlistButton from "../components/WishlistButton.jsx";
+import CartControl from "../components/CartControl.jsx";
 
 // Defined at module level so React keeps it as the same component between renders.
 // `theme` is an optional category key ("fashion", "gadgets", "home", "sports");
@@ -15,17 +15,6 @@ import WishlistButton from "../components/WishlistButton.jsx";
 //Bind it in react memo
 export const ItemCard = React.memo(function ItemCard({id, name, desc, emoji, price, theme}){
     const t = categoryThemes[theme] ?? categoryThemes.emerald;
-    const dispatch = useDispatch();
-    // Read from the store, so the button and the cart bar always agree.
-    const inCart = useSelector((state) => state.cart.cartItems.some((item) => item.name === name));
-
-    function handleClick() {
-        if (inCart) {
-            dispatch(removeFromCart({name}));
-        } else {
-            dispatch(addToCart({id, name, desc, emoji, price}));
-        }
-    }
 
     return(<li
             className={`group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1 before:opacity-60 hover:shadow-lg hover:before:opacity-100 motion-safe:transition motion-safe:duration-200 motion-safe:before:transition-opacity motion-safe:hover:-translate-y-1 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:shadow-black/40 ${t.itemBar} ${t.itemHoverBorder}`}
@@ -37,13 +26,12 @@ export const ItemCard = React.memo(function ItemCard({id, name, desc, emoji, pri
             <h3 className="mb-2 text-xl font-semibold text-slate-900 dark:text-white">{name}</h3>
             <p className="text-[0.95rem] text-slate-600 dark:text-zinc-400">{desc}</p>
             <p className={`mt-3 text-lg font-bold ${t.price}`}>{formatPrice(price)}</p>
-            <button
-                onClick={handleClick}
-                aria-label={inCart ? `Remove ${name} from cart` : `Add ${name} to cart`}
-                className={`mt-4 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-black shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition ${t.button}`}
-            >
-                {inCart ? "Remove" : "Add"}
-            </button>
+            {/* "Add to cart", then a - 2 + stepper once it is in the cart. Reads the store, so it matches the cart bar. */}
+            <CartControl
+                item={{id, name, desc, emoji, price}}
+                className="mt-4"
+                addClassName={`rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-black shadow-xs ${t.button}`}
+            />
         </li>
     )
 }

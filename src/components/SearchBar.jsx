@@ -1,14 +1,13 @@
 import {useEffect, useMemo, useRef, useState} from "react";
-import {useDispatch, useSelector} from "react-redux";
 import {useNavigate} from "react-router-dom";
 import {useAllItems} from "../catalog/useAllItems.js";
-import {addToCart, removeFromCart} from "../cartReducer/CartSlice.jsx";
 import {formatPrice} from "../utils/formatPrice.js";
 import WishlistButton from "./WishlistButton.jsx";
+import CartControl from "./CartControl.jsx";
 
 // Shared search bar, used on the Dashboard and the Items page.
 // As you type, it lists every item whose name contains those characters
-// (upper or lower case). Each result can be added to the cart from the list,
+// (upper or lower case). Each result can be added to the cart (with a - n + quantity stepper)
 // or saved to the wishlist (heart), and clicking the result opens its category page.
 //
 // Props (all optional):
@@ -36,21 +35,9 @@ function highlight(name, text) {
     );
 }
 
-// One result: the item (click to open its page) and an Add/Remove cart button.
-// Reads the cart from the store, the same way ItemCard does, so they always agree.
+// One result: the item (click to open its page), a wishlist heart, and
+// "Add to cart" that becomes a - n + quantity stepper once the item is in the cart.
 function ResultRow({item, text, active, onOpen, onHover}) {
-    const dispatch = useDispatch();
-    const inCart = useSelector((state) => state.cart.cartItems.some((c) => c.name === item.name));
-
-    function toggleCart() {
-        if (inCart) {
-            dispatch(removeFromCart({name: item.name}));
-        } else {
-            const {id, name, desc, emoji, price} = item;
-            dispatch(addToCart({id, name, desc, emoji, price}));
-        }
-    }
-
     return (
         <li
             onPointerMove={onHover}
@@ -73,18 +60,7 @@ function ResultRow({item, text, active, onOpen, onHover}) {
                 </span>
             </button>
             <WishlistButton item={item} size="sm" />
-            <button
-                type="button"
-                onClick={toggleCart}
-                aria-label={inCart ? `Remove ${item.name} from cart` : `Add ${item.name} to cart`}
-                className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium motion-safe:transition ${focusRing} ${
-                    inCart
-                        ? "border border-emerald-600 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500 dark:bg-zinc-900 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                        : "bg-emerald-600 text-white hover:bg-emerald-700"
-                }`}
-            >
-                {inCart ? "✓ Remove" : "Add to cart"}
-            </button>
+            <CartControl item={item} size="sm" />
         </li>
     );
 }
