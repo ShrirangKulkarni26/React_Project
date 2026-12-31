@@ -1,12 +1,12 @@
 import {createSlice} from "@reduxjs/toolkit"
 import {checkoutWishlist} from "../wishlistReducer/WishlistSlice.js";
+import {MAX_QUANTITY, quantityOf} from "../utils/quantity.js";
 
 // cartItems: [{id, name, desc, emoji, price, quantity}], matched by name.
 // itemQuantity: total number of units in the cart (2 shirts + 1 cap = 3).
 const initialState= {cartItems:[], itemQuantity:0};
 
-// Most units of one item a customer can put in the cart.
-export const MAX_QUANTITY = 10;
+// MAX_QUANTITY (10 per item) comes from utils/quantity.js, shared with the wishlist.
 
 // Keeps itemQuantity equal to the sum of every item's quantity.
 function recount(state) {
@@ -55,11 +55,17 @@ const cartSlice=createSlice({
                 state.itemQuantity =0;
             }
         },
-        // Wishlist checkout: add the wishlist's items (1 of each), skipping any already in the cart.
+        // Wishlist checkout: add each wishlist item with its quantity. If the item is
+        // already in the cart, the quantities are added together (up to MAX_QUANTITY).
         extraReducers:(builder)=>{
             builder.addCase(checkoutWishlist,(state,action)=>{
                 for (const item of action.payload.items) {
-                    if (!state.cartItems.some((c) => c.name === item.name)) state.cartItems.push({...item, quantity: 1});
+                    const existing = state.cartItems.find((c) => c.name === item.name);
+                    if (existing) {
+                        existing.quantity = Math.min(existing.quantity + quantityOf(item), MAX_QUANTITY);
+                    } else {
+                        state.cartItems.push({...item, quantity: Math.min(quantityOf(item), MAX_QUANTITY)});
+                    }
                 }
                 recount(state);
             });

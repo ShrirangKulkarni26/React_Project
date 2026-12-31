@@ -2,15 +2,17 @@ import {useState} from "react";
 import {Link, useNavigate} from "react-router-dom";
 import {useWishlist} from "../wishlistReducer/useWishlist.js";
 import {formatPrice} from "../utils/formatPrice.js";
+import {quantityOf} from "../utils/quantity.js";
+import QuantityStepper from "../components/QuantityStepper.jsx";
 
 const card = "rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-zinc-800 dark:bg-zinc-900";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 // /wishlist (signed-in customers only): the saved items, their total,
-// and buttons to remove one, empty the list, or check out.
+// a - n + quantity stepper per item, and buttons to remove one, empty the list, or check out.
 // Checkout asks for confirmation, then moves every item to the cart and opens payment.
 export default function Wishlist() {
-    const {items, total, count, remove, empty, checkout} = useWishlist();
+    const {items, total, count, increase, decrease, remove, empty, checkout} = useWishlist();
     const navigate = useNavigate();
     const [confirming, setConfirming] = useState(false);
 
@@ -54,7 +56,7 @@ export default function Wishlist() {
                 <>
                     <ul className={`${card} divide-y divide-slate-200 dark:divide-zinc-800`}>
                         {items.map((item) => (
-                            <li key={item.name} className="flex items-center gap-4 p-4">
+                            <li key={item.name} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
                                 <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-3xl dark:bg-zinc-800" aria-hidden="true">
                                     {item.emoji}
                                 </span>
@@ -62,7 +64,21 @@ export default function Wishlist() {
                                     <p className="font-medium text-slate-900 dark:text-white">{item.name}</p>
                                     {item.desc && <p className="truncate text-sm text-slate-500 dark:text-zinc-400">{item.desc}</p>}
                                 </div>
-                                <p className="shrink-0 font-semibold text-slate-900 dark:text-white">{formatPrice(item.price)}</p>
+                                <QuantityStepper
+                                    name={item.name}
+                                    quantity={quantityOf(item)}
+                                    onDecrease={() => decrease(item.name)}
+                                    onIncrease={() => increase(item.name)}
+                                    removeLabel={`Remove ${item.name} from wishlist`}
+                                    size="sm"
+                                    tone="rose"
+                                />
+                                <p className="w-24 shrink-0 text-right font-semibold text-slate-900 dark:text-white">
+                                    {formatPrice(item.price * quantityOf(item))}
+                                    {quantityOf(item) > 1 && (
+                                        <span className="block text-xs font-normal text-slate-500 dark:text-zinc-400">{formatPrice(item.price)} each</span>
+                                    )}
+                                </p>
                                 <button
                                     type="button"
                                     onClick={() => remove(item.name)}
@@ -95,7 +111,7 @@ export default function Wishlist() {
                                 <p id="confirm-title" className="font-medium text-emerald-900 dark:text-emerald-100">
                                     Move all {count} {count === 1 ? "item" : "items"} ({formatPrice(total)}) to your cart and go to payment?
                                 </p>
-                                <p className="mt-1 text-sm text-emerald-800/80 dark:text-emerald-200/80">Items already in your cart are not added twice. Your wishlist will be emptied.</p>
+                                <p className="mt-1 text-sm text-emerald-800/80 dark:text-emerald-200/80">Each item goes in with its quantity; if it is already in your cart, the quantities are added together. Your wishlist will be emptied.</p>
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     <button
                                         type="button"
